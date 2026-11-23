@@ -98,15 +98,23 @@
   --border: oklch(0.3 0.01 160);
   --input: oklch(0.3 0.01 160);
   --ring: oklch(0.87 0.25 150);
-  --hud: oklch(0.87 0.25 150);
+  --hud: oklch(0.872 0.265 148.2);
   --hud-dim: oklch(0.55 0.15 150);
-  --hud-bg: oklch(0.06 0 0);
+  --hud-bg: oklch(0 0 0);
 }
 
 .hud-glow { text-shadow: 0 0 6px color-mix(in oklab, var(--hud) 70%, transparent); }
 .hud-scan { background-image: repeating-linear-gradient(0deg, transparent 0 2px, color-mix(in oklab, var(--hud) 4%, transparent) 2px 3px); }
 @keyframes hud-blink { 50% { opacity: .2 } }
 .hud-blink { animation: hud-blink 1.2s steps(2) infinite; }
+
+.hud-touch > svg.hud-display {
+  width: min(576px, 100vw, 200dvh);
+  height: auto;
+  aspect-ratio: 2 / 1;
+  flex-shrink: 0;
+  letter-spacing: 0;
+}
 
 .dark {
   --background: oklch(0.129 0.042 264.695);

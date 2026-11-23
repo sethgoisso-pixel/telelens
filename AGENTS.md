@@ -28,3 +28,5 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- Keep touch-generated demo signals in the browser-only simulation helper, separate from Telegram credentials, so the HUD never needs a bot token to simulate a signal.
