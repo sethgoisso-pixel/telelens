@@ -5,7 +5,7 @@ import { Hud } from "@/components/Hud";
 import { fetchMarket, PAIRS, type Pair } from "@/lib/market";
 import { simulateTelegramSignal } from "@/lib/simulation";
 import { parseSignal, type Signal } from "@/lib/signal";
-import { pollTelegram } from "@/lib/telegram.functions";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -30,24 +30,22 @@ function Index() {
   const pair: Pair = signal?.source === "live" && (PAIRS as readonly string[]).includes(signal.pair ?? "") ? (signal.pair as Pair) : "BTC";
 
   useEffect(() => {
-    let active = true, offset = 0;
-    const loop = async () => {
-      while (active) {
-        try {
-          const r = await pollTelegram({ data: { offset } });
-          if (!active) return;
-          setLive(r.ok);
-          for (const m of r.messages) {
-            offset = Math.max(offset, m.update_id + 1);
-            const s = parseSignal(m.text);
-            if (s) setSignal({ ...s, source: "live" });
-          }
-          if (!r.ok) await new Promise((res) => setTimeout(res, 5000));
-        } catch { setLive(false); await new Promise((res) => setTimeout(res, 5000)); }
-      }
+    type Row = { action: string; pair: string | null; entry: number | null; target: number | null; stop: number | null; text: string };
+    const apply = (r: Row) => {
+      const s: Signal = { action: r.action === "SELL" ? "SELL" : "BUY", raw: r.text, source: "live" };
+      if (r.pair) s.pair = r.pair;
+      if (r.entry != null) s.entry = Number(r.entry);
+      if (r.target != null) s.target = Number(r.target);
+      if (r.stop != null) s.stop = Number(r.stop);
+      setSignal(s);
     };
-    void loop();
-    return () => { active = false; };
+    void supabase.from("telegram_signals").select("action,pair,entry,target,stop,text").order("created_at", { ascending: false }).limit(1)
+      .then(({ data }) => { if (data?.[0]) apply(data[0] as Row); });
+    const channel = supabase
+      .channel(`tg-signals-${Math.random().toString(36).slice(2)}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "telegram_signals" }, (p) => apply(p.new as Row))
+      .subscribe((status) => setLive(status === "SUBSCRIBED"));
+    return () => { void supabase.removeChannel(channel); };
   }, []);
 
   useEffect(() => {

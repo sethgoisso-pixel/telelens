@@ -14,7 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      telegram_signals: {
+        Row: {
+          action: string
+          chat_id: number | null
+          created_at: string
+          entry: number | null
+          pair: string | null
+          stop: number | null
+          target: number | null
+          text: string
+          update_id: number
+        }
+        Insert: {
+          action: string
+          chat_id?: number | null
+          created_at?: string
+          entry?: number | null
+          pair?: string | null
+          stop?: number | null
+          target?: number | null
+          text: string
+          update_id: number
+        }
+        Update: {
+          action?: string
+          chat_id?: number | null
+          created_at?: string
+          entry?: number | null
+          pair?: string | null
+          stop?: number | null
+          target?: number | null
+          text?: string
+          update_id?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
