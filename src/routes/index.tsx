@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Hud } from "@/components/Hud";
 import { fetchMarket } from "@/lib/market";
 import { simulateTelegramSignal } from "@/lib/simulation";
-import type { Signal } from "@/lib/signal";
+import { parseSignal, type Signal } from "@/lib/signal";
+import { pollTelegram } from "@/lib/telegram.functions";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -25,6 +26,28 @@ function Index() {
   const [mk, setMk] = useState<{ points: number[]; price?: number; change?: number }>({ points: [] });
   const [marketError, setMarketError] = useState(false);
   const [signal, setSignal] = useState<Signal | null>(null);
+  const [live, setLive] = useState(false);
+
+  useEffect(() => {
+    let active = true, offset = 0;
+    const loop = async () => {
+      while (active) {
+        try {
+          const r = await pollTelegram({ data: { offset } });
+          if (!active) return;
+          setLive(r.ok);
+          for (const m of r.messages) {
+            offset = Math.max(offset, m.update_id + 1);
+            const s = parseSignal(m.text);
+            if (s) setSignal({ ...s, source: "live" });
+          }
+          if (!r.ok) await new Promise((res) => setTimeout(res, 5000));
+        } catch { setLive(false); await new Promise((res) => setTimeout(res, 5000)); }
+      }
+    };
+    void loop();
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     const update = () => setTime(new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }));
@@ -50,7 +73,7 @@ function Index() {
   return (
     <main className="h-dvh w-full bg-hud-bg">
       <Button variant="ghost" aria-label="Simuler un signal Telegram au prix Bitcoin en direct" onClick={() => setSignal(simulateTelegramSignal(marketError ? undefined : mk.price))} className="hud-touch h-full w-full rounded-none p-0 text-hud hover:bg-hud-bg focus-visible:ring-inset">
-        <Hud time={time} battery={87} price={mk.price} change={mk.change} points={mk.points} signal={signal} marketError={marketError} />
+        <Hud time={time} battery={87} price={mk.price} change={mk.change} points={mk.points} signal={signal} live={live} marketError={marketError} />
       </Button>
     </main>
   );

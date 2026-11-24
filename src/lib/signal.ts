@@ -1,4 +1,4 @@
-export type Signal = { action: "BUY" | "SELL"; pair?: string; entry?: number; target?: number; stop?: number; raw: string };
+export type Signal = { action: "BUY" | "SELL"; pair?: string; entry?: number; target?: number; stop?: number; raw: string; source?: "live" | "sim" };
 
 const num = (s?: string) => (s ? Number(s.replace(/[ ,]/g, "")) : undefined);
 
