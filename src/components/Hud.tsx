@@ -13,7 +13,7 @@ type Props = {
 
 const fmt = (n?: number) => n === undefined ? "—" : n.toLocaleString("en-US", { maximumFractionDigits: 2 });
 
-export function Hud({ time, battery, price, change, points, signal, marketError }: Props) {
+export function Hud({ time, battery, price, change, points, signal, marketError, live }: Props) {
   const min = Math.min(...points), max = Math.max(...points);
   const path = points.length > 1 ? points.map((p, i) => `${24 + (i / (points.length - 1)) * 528},${172 - ((p - min) / (max - min || 1)) * 45}`).join(" ") : "";
   return (
