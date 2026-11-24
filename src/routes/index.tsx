@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Hud } from "@/components/Hud";
-import { fetchMarket } from "@/lib/market";
+import { fetchMarket, PAIRS, type Pair } from "@/lib/market";
 import { simulateTelegramSignal } from "@/lib/simulation";
 import { parseSignal, type Signal } from "@/lib/signal";
 import { pollTelegram } from "@/lib/telegram.functions";
@@ -27,6 +27,7 @@ function Index() {
   const [marketError, setMarketError] = useState(false);
   const [signal, setSignal] = useState<Signal | null>(null);
   const [live, setLive] = useState(false);
+  const pair: Pair = signal?.source === "live" && (PAIRS as readonly string[]).includes(signal.pair ?? "") ? (signal.pair as Pair) : "BTC";
 
   useEffect(() => {
     let active = true, offset = 0;
@@ -58,9 +59,10 @@ function Index() {
 
   useEffect(() => {
     let active = true;
+    setMk({ points: [] });
     const load = async () => {
       try {
-        const data = await fetchMarket("BTC");
+        const data = await fetchMarket(pair);
         if (!Number.isFinite(data.price) || data.price <= 0) throw new Error("Prix indisponible");
         if (active) { setMk(data); setMarketError(false); }
       } catch { if (active) setMarketError(true); }
@@ -68,12 +70,12 @@ function Index() {
     void load();
     const timer = setInterval(load, 5000);
     return () => { active = false; clearInterval(timer); };
-  }, []);
+  }, [pair]);
 
   return (
     <main className="h-dvh w-full bg-hud-bg">
-      <Button variant="ghost" aria-label="Simuler un signal Telegram au prix Bitcoin en direct" onClick={() => setSignal(simulateTelegramSignal(marketError ? undefined : mk.price))} className="hud-touch h-full w-full rounded-none p-0 text-hud hover:bg-hud-bg focus-visible:ring-inset">
-        <Hud time={time} battery={87} price={mk.price} change={mk.change} points={mk.points} signal={signal} live={live} marketError={marketError} />
+      <Button variant="ghost" aria-label="Simuler un signal Telegram au prix Bitcoin en direct" onClick={() => setSignal(simulateTelegramSignal(marketError || pair !== "BTC" ? undefined : mk.price))} className="hud-touch h-full w-full rounded-none p-0 text-hud hover:bg-hud-bg focus-visible:ring-inset">
+        <Hud time={time} battery={87} price={mk.price} change={mk.change} points={mk.points} signal={signal} live={live} pair={pair} marketError={marketError} />
       </Button>
     </main>
   );
